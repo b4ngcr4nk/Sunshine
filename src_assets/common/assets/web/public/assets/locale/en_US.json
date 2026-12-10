@@ -81,6 +81,8 @@
     "env_vars_about": "About Environment Variables",
     "env_vars_desc": "All commands get these environment variables by default:",
     "env_xrandr_example": "Example - Xrandr for Resolution Automation:",
+    "exit_on_disconnect": "Exit on Disconnect",
+    "exit_on_disconnect_desc": "Number of seconds to wait after the last client disconnects before terminating the app. Leave empty to keep the app running (default). If set to 0, the app is terminated immediately.",
     "exit_timeout": "Exit Timeout",
     "exit_timeout_desc": "Number of seconds to wait for all app processes to gracefully exit when requested to quit. If unset, the default is to wait up to 5 seconds. If set to 0, the app will be immediately terminated.",
     "find_cover": "Find Cover",

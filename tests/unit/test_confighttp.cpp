@@ -2189,6 +2189,7 @@ TEST_F(ConfigHttpTest, SaveAppOmitsNullOptionalFieldsAndPreservesConfiguredValue
     {"auto-detach", nullptr},
     {"wait-all", nullptr},
     {"exit-timeout", nullptr},
+    {"exit-on-disconnect", nullptr},
     {"cmd", nullptr},
     {"output", nullptr},
     {"working-dir", nullptr},
@@ -2213,6 +2214,7 @@ TEST_F(ConfigHttpTest, SaveAppOmitsNullOptionalFieldsAndPreservesConfiguredValue
     {"auto-detach", false},
     {"wait-all", false},
     {"exit-timeout", 0},
+    {"exit-on-disconnect", 15},
     {"cmd", "launch --argument"},
     {"output", "/logs/app.log"},
     {"working-dir", "/apps"},
@@ -2246,5 +2248,23 @@ TEST_F(ConfigHttpTest, SaveAppOmitsNullOptionalFieldsAndPreservesConfiguredValue
     EXPECT_EQ(app.at("prep-cmd").at(0), (json {{"do", "prepare"}}));
     EXPECT_FALSE(app.at("prep-cmd").at(0).contains("undo"));
     EXPECT_FALSE(app.at("prep-cmd").at(0).contains("elevated"));
+  }
+
+  // A blank value from the Applications form means "keep the app running".
+  json blank_disconnect {
+    {"name", "Blank disconnect"},
+    {"index", -1},
+    {"exit-on-disconnect", ""},
+  };
+  auto blank_response = client->request("POST", "/api/apps", blank_disconnect.dump(), headers);
+  ASSERT_EQ(blank_response->status_code, "200 OK");
+  {
+    std::ifstream file(config::stream.file_apps);
+    const auto saved = json::parse(file);
+    const auto &apps = saved.at("apps");
+    ASSERT_EQ(apps.size(), 4U);
+    // Apps are sorted by name: "Blank disconnect" comes first.
+    EXPECT_EQ(apps.at(0), (json {{"name", "Blank disconnect"}}));
+    EXPECT_FALSE(apps.at(0).contains("exit-on-disconnect"));
   }
 }

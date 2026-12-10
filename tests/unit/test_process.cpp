@@ -254,6 +254,36 @@ TEST(ProcessTest, PrepareCommand) {
 #endif
 }
 
+TEST(ProcessTest, ParsesExitOnDisconnect) {
+  const auto test_dir = fs::temp_directory_path() / "sunshine_process_exit_on_disconnect_test";  // NOSONAR(cpp:S5443): safe for tests
+  fs::remove_all(test_dir);
+  fs::create_directories(test_dir);
+  const auto apps_file = test_dir / "apps.json";
+
+  {
+    std::ofstream file(apps_file);
+    file << R"({"env":{},"apps":[
+      {"name":"Seven","cmd":"true","exit-on-disconnect":7},
+      {"name":"Unset","cmd":"true"},
+      {"name":"Immediate","cmd":"true","exit-on-disconnect":0},
+      {"name":"Negative","cmd":"true","exit-on-disconnect":-5}
+    ]})";
+  }
+
+  auto parsed = proc::parse(apps_file.string());
+  ASSERT_TRUE(parsed.has_value());
+  const auto &apps = parsed->get_apps();
+  ASSERT_EQ(apps.size(), 4U);
+  ASSERT_TRUE(apps[0].exit_on_disconnect.has_value());
+  EXPECT_EQ(apps[0].exit_on_disconnect->count(), 7);
+  EXPECT_FALSE(apps[1].exit_on_disconnect.has_value());
+  ASSERT_TRUE(apps[2].exit_on_disconnect.has_value());
+  EXPECT_EQ(apps[2].exit_on_disconnect->count(), 0);
+  EXPECT_FALSE(apps[3].exit_on_disconnect.has_value());
+
+  fs::remove_all(test_dir);
+}
+
 class ProcessPNGTest: public BaseTest {  // NOSONAR(cpp:S3656): protected members are intentional for test fixture subclassing
 protected:
   void SetUp() override {

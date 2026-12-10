@@ -69,6 +69,13 @@ namespace stream {
      */
     int start(session_t &session, const std::string &addr_string);
     /**
+     * @brief Cancel a pending exit-on-disconnect timer.
+     *
+     * Called before a new app launch so the timer cannot terminate the app
+     * that is about to start.
+     */
+    void cancel_exit_on_disconnect();
+    /**
      * @brief Stop a streaming session and prevent more packets from being queued.
      *
      * @param session Active streaming or pairing session for the request.

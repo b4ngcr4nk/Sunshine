@@ -1103,7 +1103,8 @@ namespace confighttp {
 
       // List of keys to convert to integers
       std::vector<std::string> integer_keys = {
-        "exit-timeout"
+        "exit-timeout",
+        "exit-on-disconnect"
       };
 
       // Walk fileTree and convert true/false strings to boolean or integer values
@@ -1203,6 +1204,20 @@ namespace confighttp {
   }
 
   /**
+   * @brief Drop an empty `exit-on-disconnect` value so it means "disabled".
+   *
+   * The Applications form sends an empty string when the field is left blank.
+   *
+   * @param input_tree Application JSON from the save request, mutated in place.
+   */
+  void normalize_exit_on_disconnect_field(nlohmann::json &input_tree) {
+    auto it = input_tree.find("exit-on-disconnect");
+    if (it != input_tree.end() && it->is_string() && it->get<std::string>().empty()) {
+      input_tree.erase(it);
+    }
+  }
+
+  /**
    * @brief Omit null optional application fields and normalize empty collections and cover paths.
    *
    * Required `name`/`index` handling stays with the caller. Explicit `false` and `0` values are kept.
@@ -1221,6 +1236,7 @@ namespace confighttp {
                                      "auto-detach",
                                      "wait-all",
                                      "exit-timeout",
+                                     "exit-on-disconnect",
                                      "cmd",
                                      "output",
                                      "working-dir",
@@ -1229,6 +1245,7 @@ namespace confighttp {
     normalize_prep_cmd_field(input_tree);
     normalize_detached_field(input_tree);
     normalize_image_path_field(input_tree);
+    normalize_exit_on_disconnect_field(input_tree);
   }
 
   /**
@@ -1247,6 +1264,7 @@ namespace confighttp {
    *   "auto-detach": true,
    *   "wait-all": true,
    *   "exit-timeout": 5,
+   *   "exit-on-disconnect": 10,
    *   "prep-cmd": [
    *     {
    *       "do": "Command to prepare",

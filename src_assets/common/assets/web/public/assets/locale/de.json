@@ -81,6 +81,8 @@
     "env_vars_about": "Über Umgebungsvariablen",
     "env_vars_desc": "Alle Befehle erhalten diese Umgebungsvariablen standardmäßig:",
     "env_xrandr_example": "Beispiel - Xrandr für die Auflösungsautomatisierung:",
+    "exit_on_disconnect": "Beenden bei Trennung",
+    "exit_on_disconnect_desc": "Anzahl der Sekunden, die nach dem Trennen des letzten Clients gewartet wird, bevor die Anwendung beendet wird. Leer lassen, damit die Anwendung weiterläuft (Standard). Bei 0 wird die Anwendung sofort beendet.",
     "exit_timeout": "Beenden Timeout",
     "exit_timeout_desc": "Anzahl der Sekunden, die gewartet werden soll, bis alle Prozesse der Anwendung ordnungsgemäß beendet werden, wenn sie zum Beenden aufgefordert werden. Ist der Wert nicht festgelegt, wird standardmäßig bis zu 5 Sekunden gewartet. Bei einem Wert von 0 wird die Anwendung sofort beendet.",
     "find_cover": "Cover finden",

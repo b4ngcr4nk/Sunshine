@@ -36,6 +36,7 @@ describe('optional application fields', () => {
     'auto-detach': true,
     'wait-all': true,
     'exit-timeout': 5,
+    'exit-on-disconnect': '',
     cmd: '',
     output: '',
     'working-dir': '',

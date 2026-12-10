@@ -302,6 +302,13 @@
                      v-model="editForm['exit-timeout']" min="0" placeholder="5" />
               <div id="exitTimeoutHelp" class="form-text">{{ $t('apps.exit_timeout_desc') }}</div>
             </div>
+            <!-- exit on disconnect -->
+            <div class="mb-3">
+              <label for="exitOnDisconnect" class="form-label">{{ $t('apps.exit_on_disconnect') }}</label>
+              <input type="number" class="form-control monospace" id="exitOnDisconnect" aria-describedby="exitOnDisconnectHelp"
+                     v-model="editForm['exit-on-disconnect']" min="0" />
+              <div id="exitOnDisconnectHelp" class="form-text">{{ $t('apps.exit_on_disconnect_desc') }}</div>
+            </div>
             <div class="mb-3">
               <label for="appImagePath" class="form-label">{{ $t('apps.image') }}</label>
               <div class="input-group">
@@ -802,6 +809,7 @@
           "auto-detach": true,
           "wait-all": true,
           "exit-timeout": 5,
+          "exit-on-disconnect": "",
           "prep-cmd": [],
           detached: [],
           "working-dir": "",
@@ -825,6 +833,7 @@
           "auto-detach": true,
           "wait-all": true,
           "exit-timeout": 5,
+          "exit-on-disconnect": "",
           cmd: "",
           output: "",
           "working-dir": "",

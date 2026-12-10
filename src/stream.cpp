@@ -8,6 +8,7 @@
 #include <cstring>
 #include <fstream>
 #include <future>
+#include <mutex>
 #include <optional>
 #include <queue>
 #include <utility>
@@ -2260,6 +2261,72 @@ namespace stream {
   namespace session {
     std::atomic_uint running_sessions;  ///< Running sessions.
 
+    namespace {
+      /**
+       * @brief Serializes the exit-on-disconnect timer with new session starts.
+       *
+       * The delayed task holds this mutex while it terminates the app, so a
+       * session that starts in the meantime waits until the old app is gone
+       * instead of racing with the termination.
+       */
+      std::mutex exit_on_disconnect_mutex;
+
+      /**
+       * @brief Pending exit-on-disconnect timer, or `nullptr` when none is armed.
+       */
+      task_pool_util::TaskPool::task_id_t exit_on_disconnect_task {nullptr};
+
+      /**
+       * @brief Arm the delayed app termination after the last client disconnects.
+       *
+       * Replaces an already armed timer. The task re-checks `running_sessions`
+       * when it fires, so a reconnect during the grace period keeps the app.
+       *
+       * @param delay Seconds to wait before terminating the app.
+       */
+      void arm_exit_on_disconnect(std::chrono::seconds delay) {
+        std::lock_guard<std::mutex> lock(exit_on_disconnect_mutex);
+        if (exit_on_disconnect_task != nullptr) {
+          task_pool.cancel(exit_on_disconnect_task);
+          exit_on_disconnect_task = nullptr;
+        }
+
+        auto task = task_pool.pushDelayed([]() {
+          std::lock_guard<std::mutex> task_lock(exit_on_disconnect_mutex);
+          exit_on_disconnect_task = nullptr;
+
+          if (running_sessions.load(std::memory_order_relaxed) != 0) {
+            BOOST_LOG(info) << "Client reconnected before the exit-on-disconnect timeout; keeping the app running"sv;
+            return;
+          }
+
+          if (!proc::proc.running()) {
+            return;
+          }
+
+          BOOST_LOG(info) << "Client disconnected; terminating the app (exit-on-disconnect)"sv;
+          proc::proc.terminate();
+        },
+                                          delay);
+        exit_on_disconnect_task = task.task_id;
+      }
+
+      /**
+       * @brief Cancel a pending exit-on-disconnect timer, if any.
+       */
+      void disarm_exit_on_disconnect() {
+        std::lock_guard<std::mutex> lock(exit_on_disconnect_mutex);
+        if (exit_on_disconnect_task != nullptr) {
+          task_pool.cancel(exit_on_disconnect_task);
+          exit_on_disconnect_task = nullptr;
+        }
+      }
+    }  // namespace
+
+    void cancel_exit_on_disconnect() {
+      disarm_exit_on_disconnect();
+    }
+
     /**
      * @brief Platform handle returned from stream setup.
      */
@@ -2320,6 +2387,9 @@ namespace stream {
       if (--running_sessions == 0) {
         bool revert_display_config {config::video.dd.config_revert_on_disconnect};
         if (proc::proc.running()) {
+          if (auto exit_on_disconnect = proc::proc.get_exit_on_disconnect()) {
+            arm_exit_on_disconnect(*exit_on_disconnect);
+          }
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
           system_tray::update_tray_pausing(proc::proc.get_last_run_app_name());
 #endif
@@ -2375,6 +2445,8 @@ namespace stream {
 
       // If this is the first session, invoke the platform callbacks
       if (++running_sessions == 1) {
+        // A reconnect during the exit-on-disconnect grace period keeps the app.
+        cancel_exit_on_disconnect();
         platf::streaming_will_start();
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
         system_tray::update_tray_playing(proc::proc.get_last_run_app_name());

@@ -79,6 +79,7 @@ namespace proc {
     bool auto_detach;  ///< Whether the process should detach automatically.
     bool wait_all;  ///< Whether Sunshine waits for all child processes.
     std::chrono::seconds exit_timeout;  ///< Exit timeout.
+    std::optional<std::chrono::seconds> exit_on_disconnect;  ///< Delay before terminating the app after the last client disconnects.
   };
 
   /**
@@ -144,6 +145,12 @@ namespace proc {
      * @return Name of the most recently launched application.
      */
     std::string get_last_run_app_name();
+    /**
+     * @brief Get the configured delay before terminating the app after the last client disconnects.
+     *
+     * @return Delay, or `std::nullopt` when the feature is disabled or no app is running.
+     */
+    std::optional<std::chrono::seconds> get_exit_on_disconnect() const;
     /**
      * @brief Terminate the launched application process.
      */

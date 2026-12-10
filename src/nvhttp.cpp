@@ -36,6 +36,7 @@
 #include "platform/common.h"
 #include "process.h"
 #include "rtsp.h"
+#include "stream.h"
 #include "string_hash.h"
 #include "system_tray.h"
 #include "utility.h"
@@ -1460,6 +1461,8 @@ namespace nvhttp {
     }
 
     if (appid > 0) {
+      // Do not let a pending exit-on-disconnect timer kill the app we are starting.
+      stream::session::cancel_exit_on_disconnect();
       auto err = proc::proc.execute((int) appid, launch_session);
       if (err) {
         tree.put("root.<xmlattr>.status_code", err);
